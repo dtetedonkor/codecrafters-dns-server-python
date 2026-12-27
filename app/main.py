@@ -59,6 +59,8 @@ class DnsAnswer:
             self.length
         )
 
+
+
 def main() -> None:
     udp_socket = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     udp_socket.bind(("127.0.0.1", 2053))
@@ -67,8 +69,15 @@ def main() -> None:
         try:
             buf, source = udp_socket.recvfrom(512)
 
-            # Extract original DNS transaction ID
+            # Extract original DNS transaction ID 
             buf_id = struct.unpack(">H", buf[:2])[0]
+
+            #Extract original DNS header FLags
+            buf_flags = struct.unpack(">H",buf[2:4])[0]
+            buf_opcode = (buf_flags >> 11) & 0xF
+            buf_rd = (buf_flags >> 8)  & 0x1
+            buf_rcode  = buf_flags & 0xF
+
 
             # DNS answer data: 8.8.8.8
             aName = b'\xc0\x0c'
@@ -78,7 +87,11 @@ def main() -> None:
                 DnsHeader(
                     id=buf_id,
                     qdcount=1,
-                    ancount=1
+                    ancount=1,
+                    rd=buf_rd,
+                    opcode=buf_opcode,
+                    rcode=4
+                    
                 ).encode()
                 + buf[12:]
                 + aName
